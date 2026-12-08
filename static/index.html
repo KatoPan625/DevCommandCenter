@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="dcc-token" content="__DCC_TOKEN__">
+  <title>Dev Command Center</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Dev Command Center</h1>
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button type="button" role="tab" id="tab-projects" aria-controls="view-projects" aria-selected="true" tabindex="0">Projects</button>
+      <button type="button" role="tab" id="tab-system" aria-controls="view-system" aria-selected="false" tabindex="-1">System</button>
+    </nav>
+    <span class="muted host">127.0.0.1</span>
+  </header>
+  <div id="banner" class="banner" role="alert" hidden>
+    Server restarted, reload page.
+    <button type="button" id="banner-reload">Reload</button>
+  </div>
+
+  <main>
+  <div id="view-projects" class="view" role="tabpanel" aria-labelledby="tab-projects">
+    <div class="toolbar" id="panel-repos">
+      <div class="panel-head">
+        <h2>Projects</h2>
+        <span class="status" id="repos-status" role="status"></span>
+        <span class="status" id="meta-status" role="status" data-label="Notes"></span>
+        <span class="status" id="github-status" role="status" data-label="GitHub"></span>
+        <span class="status" id="vercel-status" role="status" data-label="Vercel"></span>
+        <div class="tools">
+          <input type="search" id="repos-filter" placeholder="Search projects" aria-label="Search projects">
+          <label class="check"><input type="checkbox" id="repos-dirty"> Only dirty</label>
+          <button type="button" id="repos-fetch"><span class="spinner" hidden></span>Fetch all</button>
+          <button type="button" id="ext-refresh">Refresh GitHub/Vercel</button>
+        </div>
+      </div>
+      <div class="chips" id="tag-chips" role="group" aria-label="Filter by tag"></div>
+      <div class="cards" id="cards"></div>
+    </div>
+  </div>
+
+  <div id="view-system" class="grid" role="tabpanel" aria-labelledby="tab-system" hidden>
+    <section class="panel" id="panel-system">
+      <div class="panel-head">
+        <h2>System</h2>
+        <span class="status" id="system-status" role="status"></span>
+      </div>
+      <div id="system-body"></div>
+    </section>
+
+    <section class="panel" id="panel-docker">
+      <div class="panel-head">
+        <h2>Docker</h2>
+        <span class="status" id="docker-status" role="status"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Image</th><th>State</th><th>Status</th><th>Ports</th><th>Actions</th></tr></thead>
+          <tbody id="docker-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-ports">
+      <div class="panel-head">
+        <h2>Ports</h2>
+        <span class="status" id="ports-status" role="status"></span>
+        <div class="tools">
+          <input type="search" id="ports-filter" placeholder="Filter ports" aria-label="Filter ports">
+        </div>
+      </div>
+      <div class="table-wrap scroll">
+        <table>
+          <thead><tr><th>Port</th><th>Address</th><th>PID</th><th>Process</th></tr></thead>
+          <tbody id="ports-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-scripts">
+      <div class="panel-head">
+        <h2>Scripts</h2>
+        <span class="status" id="scripts-status" role="status"></span>
+      </div>
+      <ul class="script-list" id="scripts-body"></ul>
+      <div id="script-output" class="script-output" hidden>
+        <div id="script-meta" class="script-meta"></div>
+        <h3>stdout</h3>
+        <pre id="script-stdout"></pre>
+        <h3>stderr</h3>
+        <pre id="script-stderr"></pre>
+      </div>
+    </section>
+  </div>
+  </main>
+
+  <dialog id="logs-dialog">
+    <div class="panel-head">
+      <h2 id="logs-title">Logs</h2>
+      <span class="status" id="logs-status" role="status"></span>
+      <form method="dialog"><button type="submit">Close</button></form>
+    </div>
+    <pre id="logs-pre" class="logs"></pre>
+  </dialog>
+
+  <dialog id="detail-dialog" aria-labelledby="detail-title">
+    <div class="panel-head">
+      <h2 id="detail-title">Project</h2>
+      <form method="dialog"><button type="submit">Close</button></form>
+    </div>
+    <div id="detail-body" class="detail"></div>
+  </dialog>
+
+  <dialog id="edit-dialog" aria-labelledby="edit-title">
+    <form id="edit-form" class="edit-form">
+      <div class="panel-head">
+        <h2 id="edit-title">Edit</h2>
+        <span class="status" id="edit-status" role="status"></span>
+      </div>
+      <label class="field">Tags <span class="muted small">(comma separated, max 20, each 1-32 chars)</span>
+        <input type="text" id="edit-tags" autocomplete="off">
+      </label>
+      <fieldset>
+        <legend>Links</legend>
+        <div id="edit-links" class="edit-list"></div>
+        <button type="button" id="edit-add-link">Add link</button>
+      </fieldset>
+      <label class="field">Note
+        <textarea id="edit-note" rows="6" maxlength="20000"></textarea>
+      </label>
+      <fieldset>
+        <legend>TODO</legend>
+        <ul id="edit-todos" class="edit-list todo-edit"></ul>
+        <div class="row">
+          <input type="text" id="edit-todo-new" maxlength="500" placeholder="New task" aria-label="New task">
+          <button type="button" id="edit-add-todo">Add</button>
+        </div>
+      </fieldset>
+      <div class="actions">
+        <button type="button" id="edit-cancel">Cancel</button>
+        <button type="submit" id="edit-save" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

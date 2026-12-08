@@ -1,0 +1,12 @@
+{
+  "port": 8765,
+  "scan_roots": ["D:\\Projects"],
+  "scan_depth": 2,
+  "git_timeout": 15,
+  "fetch_timeout": 60,
+  "docker_timeout": 30,
+  "scripts": [
+    {"id": "git-version", "name": "Git version", "cmd": ["git", "--version"], "cwd": ".", "timeout": 10},
+    {"id": "python-version", "name": "Python version", "cmd": ["python", "--version"], "cwd": ".", "timeout": 10}
+  ]
+}
