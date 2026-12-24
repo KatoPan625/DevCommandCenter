@@ -4,11 +4,13 @@ Xem trạng thái git, GitHub, Vercel, Docker và máy của mọi dự án trê
 
 [![Python + FastAPI](https://img.shields.io/badge/Python-FastAPI-3178c6?style=flat)](requirements.txt)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-555?style=flat)
-![License: TODO](https://img.shields.io/badge/license-TODO-lightgrey?style=flat)
+[![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey?style=flat)](LICENSE)
 
 [Đặc tả thiết kế](docs/BRIEF-v2.md)
 
-`[TODO: thêm ảnh chụp hoặc GIF 10 giây tại docs/demo.gif, che tên dự án riêng tư]`
+![Tab Projects: mỗi repo một thẻ, có branch, trạng thái git, PR, issue và CI](docs/demo.png)
+
+Ảnh chụp với bốn repo công khai của tôi.
 
 ## Kiến trúc
 
@@ -248,6 +250,4 @@ Giới hạn đã biết:
 - Mọi chương trình chạy trên máy bạn đều đọc được trang và lấy được token. Token chỉ chặn trang web lạ, không chặn phần mềm trên máy.
 - Danh sách PR và issue lấy tối đa 20 mục mỗi repo; CI chỉ hiện lần chạy gần nhất.
 
-Lộ trình: `[TODO: ghi các mốc tiếp theo, nếu có]`
-
-Giấy phép: `[TODO: chọn giấy phép và thêm file LICENSE]`. Khi chưa có giấy phép, mã nguồn được giữ mọi quyền theo mặc định.
+Giấy phép: [MIT](LICENSE).
