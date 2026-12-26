@@ -224,10 +224,23 @@ def test_load_falls_back_to_example(tmp_path):
     assert cfg["scripts"][0]["cwd"] == "." and cfg["scripts"][0]["timeout"] == 60
 
 
-def test_config_json_wins(tmp_path):
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig"])
+def test_config_json_wins(tmp_path, encoding):
     (tmp_path / "config.example.json").write_text(json.dumps(EXAMPLE), encoding="utf-8")
-    (tmp_path / "config.json").write_text(json.dumps({"port": 1234}), encoding="utf-8")
+    (tmp_path / "config.json").write_text(json.dumps({"port": 1234}), encoding=encoding)
     assert config.load(tmp_path)["port"] == 1234
+
+
+def test_load_rejects_malformed_json(tmp_path):
+    (tmp_path / "config.json").write_text('{\n  "port": }', encoding="utf-8")
+    with pytest.raises(ValueError, match=r"^config: config\.json: .*line 2 column 11\b"):
+        config.load(tmp_path)
+
+
+def test_load_rejects_non_utf8(tmp_path):
+    (tmp_path / "config.json").write_text('{"port": 1234}', encoding="utf-16")  # PowerShell 5.1 ">"
+    with pytest.raises(ValueError, match=r"^config: config\.json: "):
+        config.load(tmp_path)
 
 
 def test_real_project_has_no_config_json_and_loads_example():
