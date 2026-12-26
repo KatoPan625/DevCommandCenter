@@ -248,6 +248,6 @@ Giới hạn đã biết:
 
 - Git vẫn đọc các cấu hình khác của repo, nên chỉ để trong `scan_roots` những thư mục bạn sẵn sàng tự mở.
 - Mọi chương trình chạy trên máy bạn đều đọc được trang và lấy được token. Token chỉ chặn trang web lạ, không chặn phần mềm trên máy.
-- Danh sách PR và issue lấy tối đa 20 mục mỗi repo; CI chỉ hiện lần chạy gần nhất.
+- Danh sách PR và issue hiện tối đa 20 mục mỗi repo (thẻ hiện `20+` nếu nhiều hơn); CI chỉ hiện lần chạy gần nhất.
 
 Giấy phép: [MIT](LICENSE).
