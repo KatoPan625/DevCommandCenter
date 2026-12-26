@@ -32,7 +32,10 @@ def load(root: Path = ROOT) -> dict:
     path = root / "config.json"
     if not path.exists():
         path = root / "config.example.json"
-    data = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except ValueError as exc:  # bad JSON or not UTF-8
+        raise ValueError(f"config: {path.name}: {exc}") from exc
     _check(isinstance(data, dict), "top level must be an object")
     cfg = {**DEFAULTS, **data}
 
