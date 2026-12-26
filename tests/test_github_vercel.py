@@ -117,8 +117,9 @@ def test_github_shape(client, repos, fake):
     d = r.json()
     assert set(d) == {key(repos, "alpha"), key(repos, "beta")}  # gamma is gitlab
     a = d[key(repos, "alpha")]
-    assert set(a) == {"slug", "prs", "issues", "ci", "error"}
+    assert set(a) == {"slug", "prs", "prs_more", "issues", "issues_more", "ci", "error"}
     assert a["slug"] == "o/alpha" and a["error"] is None
+    assert a["prs_more"] is False and a["issues_more"] is False
     assert a["prs"] == [{"number": 7, "title": "T" * 300, "url": PRS[0]["url"], "is_draft": True,
                          "author": "bob", "updated_at": "2026-12-01T00:00:00Z"}]
     assert a["issues"] == [{"number": 3, "title": "bug", "url": ISSUES[0]["url"],
@@ -138,17 +139,43 @@ def test_github_commands(client, repos, fake):
         assert c["env"]["GH_PROMPT_DISABLED"] == "1" and c["env"]["NO_COLOR"] == "1"
         assert isinstance(a, list) and all(isinstance(x, str) for x in a)
     pr = next(c["args"] for c in calls if c["args"][1] == "pr")
-    assert pr[:2] == ["gh", "pr"] and "--state" in pr and pr[pr.index("--limit") + 1] == "20"
+    assert pr[:2] == ["gh", "pr"] and "--state" in pr and pr[pr.index("--limit") + 1] == "21"
     assert pr[pr.index("--json") + 1] == "number,title,url,isDraft,author,updatedAt"
+    issue = next(c["args"] for c in calls if c["args"][1] == "issue")
+    assert issue[:2] == ["gh", "issue"] and "--state" in issue and issue[issue.index("--limit") + 1] == "21"
+    assert issue[issue.index("--json") + 1] == "number,title,url,updatedAt"
     run = next(c["args"] for c in calls if c["args"][1] == "run")
     assert run[run.index("--limit") + 1] == "1"
+
+
+@pytest.mark.parametrize("count,more", [(20, False), (21, True)])
+def test_github_prs_limit_and_more(client, repos, fake, count, more):
+    prs = [{**PRS[0], "number": n, "title": f"PR {n}"} for n in range(1, count + 1)]
+    fake.gh = staticmethod(lambda a: cp(json.dumps(prs)) if a[1] == "pr" else cp("[]"))
+    a = client.get("/api/github").json()[key(repos, "alpha")]
+    assert len(a["prs"]) == 20 and a["prs_more"] is more
+    assert [p["number"] for p in a["prs"]] == list(range(1, 21))
+    assert a["issues"] == [] and a["issues_more"] is False
+    assert len(tool_calls(fake, "gh")) == 6
+
+
+@pytest.mark.parametrize("count,more", [(20, False), (21, True)])
+def test_github_issues_limit_and_more(client, repos, fake, count, more):
+    issues = [{**ISSUES[0], "number": n, "title": f"issue {n}"} for n in range(1, count + 1)]
+    fake.gh = staticmethod(lambda a: cp(json.dumps(issues)) if a[1] == "issue" else cp("[]"))
+    a = client.get("/api/github").json()[key(repos, "alpha")]
+    assert len(a["issues"]) == 20 and a["issues_more"] is more
+    assert [i["number"] for i in a["issues"]] == list(range(1, 21))
+    assert a["prs"] == [] and a["prs_more"] is False
+    assert len(tool_calls(fake, "gh")) == 6
 
 
 def test_github_empty_lists_and_no_runs(client, repos, fake):
     fake.gh = staticmethod(lambda args: cp("[]"))
     d = client.get("/api/github").json()
     for v in d.values():
-        assert v["prs"] == [] and v["issues"] == [] and v["ci"] is None and v["error"] is None
+        assert v["prs"] == [] and v["prs_more"] is False and v["issues"] == [] and v["issues_more"] is False
+        assert v["ci"] is None and v["error"] is None
 
 
 def test_github_null_conclusion_and_missing_author(client, repos, fake):

@@ -325,8 +325,8 @@ function card(r) {
   if (r.github) {
     svc.append(extSummary('github', 'GitHub', r.key, (box, info) => {
       const g = ghParts(info);
-      if (g.prs) box.append(badge(g.prs.length + ' PR', g.prs.length ? 'info' : ''));
-      if (g.issues) box.append(badge(g.issues.length + ' issues', g.issues.length ? 'warn' : ''));
+      if (g.prs) box.append(badge(g.prs.length + (info.prs_more ? '+' : '') + ' PR', g.prs.length ? 'info' : ''));
+      if (g.issues) box.append(badge(g.issues.length + (info.issues_more ? '+' : '') + ' issues', g.issues.length ? 'warn' : ''));
       if (g.ci !== undefined) box.append(ciBadge(g.ci));
     }));
   }

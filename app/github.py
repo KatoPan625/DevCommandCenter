@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from app import gitrepos, util
 
 SLUG_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+LIMIT = 20
 TTL = 180
 TIMEOUT = 30
 _cache = {"t": 0.0, "data": None}
@@ -28,17 +29,19 @@ def _gh(slug: str, *args: str) -> list:
     return json.loads(r.stdout or "[]")
 
 
-def _prs(slug: str) -> list:
-    return [{"number": p["number"], "title": p["title"][:300], "url": p["url"], "is_draft": p["isDraft"],
-             "author": (p.get("author") or {}).get("login", ""), "updated_at": p["updatedAt"]}
-            for p in _gh(slug, "pr", "list", "--state", "open", "--limit", "20",
-                         "--json", "number,title,url,isDraft,author,updatedAt")]
+def _prs(slug: str) -> tuple[list, bool]:
+    raw = _gh(slug, "pr", "list", "--state", "open", "--limit", str(LIMIT + 1),
+              "--json", "number,title,url,isDraft,author,updatedAt")
+    return ([{"number": p["number"], "title": p["title"][:300], "url": p["url"], "is_draft": p["isDraft"],
+              "author": (p.get("author") or {}).get("login", ""), "updated_at": p["updatedAt"]}
+             for p in raw[:LIMIT]], len(raw) > LIMIT)
 
 
-def _issues(slug: str) -> list:
-    return [{"number": i["number"], "title": i["title"][:300], "url": i["url"], "updated_at": i["updatedAt"]}
-            for i in _gh(slug, "issue", "list", "--state", "open", "--limit", "20",
-                         "--json", "number,title,url,updatedAt")]
+def _issues(slug: str) -> tuple[list, bool]:
+    raw = _gh(slug, "issue", "list", "--state", "open", "--limit", str(LIMIT + 1),
+              "--json", "number,title,url,updatedAt")
+    return ([{"number": i["number"], "title": i["title"][:300], "url": i["url"], "updated_at": i["updatedAt"]}
+             for i in raw[:LIMIT]], len(raw) > LIMIT)
 
 
 def _ci(slug: str) -> dict | None:
@@ -51,11 +54,15 @@ def _ci(slug: str) -> dict | None:
 
 
 def _info(slug: str) -> dict:
-    info = {"slug": slug, "prs": [], "issues": [], "ci": None, "error": None}
+    info = {"slug": slug, "prs": [], "prs_more": False, "issues": [], "issues_more": False, "ci": None, "error": None}
     errors = []
     for field, fn in (("prs", _prs), ("issues", _issues), ("ci", _ci)):
         try:  # one failing command keeps the data of the others
-            info[field] = fn(slug)
+            res = fn(slug)
+            if field in ("prs", "issues"):
+                info[field], info[f"{field}_more"] = res
+            else:
+                info[field] = res
         except HTTPException as e:  # timeout etc. for this repo only
             errors.append(f"{field}: {e.detail}")
         except (RuntimeError, ValueError, KeyError, TypeError, AttributeError) as e:
